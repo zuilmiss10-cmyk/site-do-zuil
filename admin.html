@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ZUIL MODS — Admin</title>
+  <link rel="stylesheet" href="/style.css" />
+</head>
+<body>
+  <div class="bg-glow"></div>
+  <main class="container container-admin">
+    <section id="loginView" class="card" style="max-width:420px; width:100%; margin:60px auto;">
+      <header class="brand"><h1 class="logo-text" style="font-size:1.8rem;">ZUIL MODS</h1><p class="subtitle">Painel Admin</p></header>
+      <form id="loginForm">
+        <div class="field" style="margin-bottom:12px;"><label for="username">Usuário</label><input id="username" class="input" required /></div>
+        <div class="field" style="margin-bottom:16px;"><label for="password">Senha</label><input id="password" class="input" type="password" required /></div>
+        <button class="btn" type="submit">ENTRAR</button>
+      </form>
+      <div id="loginAlert" class="alert"></div>
+      <div class="footer"><a href="/">← Voltar</a></div>
+    </section>
+
+    <section id="dashboardView" class="hidden">
+      <div class="admin-header">
+        <div><h1 class="logo-text" style="font-size:1.7rem;">ZUIL MODS — Admin</h1></div>
+        <div style="display:flex; gap:8px;">
+          <a href="/" class="btn btn-secondary btn-sm" style="text-decoration:none;">Site</a>
+          <button id="btnRefresh" class="btn btn-secondary btn-sm" type="button">Atualizar</button>
+          <button id="btnLogout" class="btn btn-danger btn-sm" type="button">Sair</button>
+        </div>
+      </div>
+
+      <div class="stats-grid">
+        <div class="stat-card"><div class="stat-title">Total</div><div id="statTotal" class="stat-value">0</div></div>
+        <div class="stat-card"><div class="stat-title">Ativas</div><div id="statActive" class="stat-value" style="color:#34d399">0</div></div>
+        <div class="stat-card"><div class="stat-title">Expiradas</div><div id="statExpired" class="stat-value" style="color:#fbbf24">0</div></div>
+        <div class="stat-card"><div class="stat-title">Bloqueadas</div><div id="statBlocked" class="stat-value" style="color:#f87171">0</div></div>
+      </div>
+
+      <div class="card" style="margin-bottom:18px;">
+        <form id="createKeyForm" class="form-grid">
+          <div class="field"><label for="manualHours">Horas</label><input id="manualHours" class="input" type="number" min="1" max="8760" value="24" required /></div>
+          <div class="field"><label for="manualNote">Nota</label><input id="manualNote" class="input" placeholder="Opcional" /></div>
+          <button class="btn" type="submit" style="height:42px;">+ CRIAR KEY MANUAL</button>
+        </form>
+        <div id="adminAlert" class="alert"></div>
+      </div>
+
+      <div class="card">
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>ID</th><th>KEY</th><th>Status</th><th>Origem</th><th>Dispositivo</th><th>Expira em</th><th>Ações</th></tr></thead>
+            <tbody id="keysTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    (function () {
+      const loginView = document.getElementById("loginView");
+      const dashboardView = document.getElementById("dashboardView");
+      const loginAlert = document.getElementById("loginAlert");
+      const adminAlert = document.getElementById("adminAlert");
+      const tbody = document.getElementById("keysTableBody");
+
+      function showAlert(el, msg, type = "info") {
+        el.textContent = msg;
+        el.className = "alert show alert-" + type;
+      }
+
+      async function checkAuth() {
+        const res = await fetch("/api/admin/me", { cache: "no-store" });
+        if (res.ok) {
+          loginView.classList.add("hidden");
+          dashboardView.classList.remove("hidden");
+          loadDashboard();
+        } else {
+          dashboardView.classList.add("hidden");
+          loginView.classList.remove("hidden");
+        }
+      }
+
+      async function loadDashboard() {
+        const [sRes, kRes] = await Promise.all([fetch("/api/admin/stats"), fetch("/api/admin/keys")]);
+        if (sRes.status === 401 || kRes.status === 401) return checkAuth();
+        const s = await sRes.json();
+        const k = await kRes.json();
+        if (s.ok) {
+          statTotal.textContent = s.stats.total;
+          statActive.textContent = s.stats.active;
+          statExpired.textContent = s.stats.expired;
+          statBlocked.textContent = s.stats.blocked;
+        }
+        const list = k.keys || [];
+        tbody.innerHTML = list.map(item => `
+          <tr>
+            <td>#${item.id}</td>
+            <td><code>${item.key_code}</code></td>
+            <td><span class="badge badge-${item.computed_status}">${item.computed_status}</span></td>
+            <td><span class="badge badge-${item.origin}">${item.origin}</span></td>
+            <td>${item.device_id || "-"}</td>
+            <td>${new Date(item.expires_at).toLocaleString("pt-BR")}</td>
+            <td class="actions-cell">
+              <button class="btn btn-sm ${item.status === "blocked" ? "btn-success" : "btn-warning"}" data-act="toggle" data-id="${item.id}" data-status="${item.status === "blocked" ? "active" : "blocked"}">${item.status === "blocked" ? "Desbloquear" : "Bloquear"}</button>
+              <button class="btn btn-sm btn-danger" data-act="del" data-id="${item.id}">Excluir</button>
+            </td>
+          </tr>
+        `).join("");
+      }
+
+      loginForm.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const res = await fetch("/api/admin/login", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ username: username.value.trim(), password: password.value }),
+        });
+        const data = await res.json();
+        if (!res.ok || !data.ok) return showAlert(loginAlert, data.error || "Falha no login", "error");
+        checkAuth();
+      });
+
+      btnLogout.addEventListener("click", async () => { await fetch("/api/admin/logout", { method: "POST" }); checkAuth(); });
+      btnRefresh.addEventListener("click", loadDashboard);
+
+      createKeyForm.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const res = await fetch("/api/admin/keys", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ hours: Number(manualHours.value), note: manualNote.value.trim() }),
+        });
+        const data = await res.json();
+        if (!res.ok || !data.ok) return showAlert(adminAlert, data.error || "Erro", "error");
+        showAlert(adminAlert, "KEY criada: " + data.key.key_code, "success");
+        manualNote.value = "";
+        loadDashboard();
+      });
+
+      tbody.addEventListener("click", async (e) => {
+        const btn = e.target.closest("button[data-act]");
+        if (!btn) return;
+        const id = Number(btn.dataset.id);
+        if (btn.dataset.act === "toggle") {
+          await fetch("/api/admin/keys/block", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ id, status: btn.dataset.status }),
+          });
+          loadDashboard();
+        }
+        if (btn.dataset.act === "del") {
+          await fetch(`/api/admin/keys/${id}`, { method: "DELETE" });
+          loadDashboard();
+        }
+      });
+
+      checkAuth();
+    })();
+  </script>
+</body>
+</html>

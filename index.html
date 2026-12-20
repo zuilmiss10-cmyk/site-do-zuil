@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ZUIL MODS — Sistema Oficial de Acesso</title>
+  <link rel="stylesheet" href="/style.css" />
+</head>
+<body>
+  <div class="bg-glow"></div>
+  <main class="container">
+    <header class="brand">
+      <h1 class="logo-text">ZUIL MODS</h1>
+      <p class="subtitle">Sistema Oficial de Acesso</p>
+    </header>
+
+    <section class="card">
+      <div class="status-row">
+        <span>Validade: <strong>24h</strong> • Via <strong>slpharede</strong></span>
+        <span id="serverPill" class="pill"><span id="serverPillText">Verificando...</span></span>
+      </div>
+
+      <button id="btnStart" class="btn" type="button">GERAR MINHA KEY</button>
+
+      <div id="shortenerBox" class="step-box">
+        <p style="font-size:0.9rem; color:var(--text-muted); margin-bottom:10px;">
+          Conclua o encurtador <strong>slpharede</strong> e depois clique abaixo para liberar sua KEY:
+        </p>
+        <a id="shortenerLink" class="btn btn-secondary" href="#" target="_blank" rel="noopener noreferrer" style="text-decoration:none; margin-bottom:10px;">
+          ABRIR ENCURTADOR SLPHAREDE
+        </a>
+        <button id="btnClaim" class="btn" type="button">JÁ CONCLUÍ — LIBERAR KEY</button>
+      </div>
+
+      <div id="alert" class="alert"></div>
+
+      <div id="keyBox" class="key-box">
+        <div style="font-size:0.78rem; color:var(--cyan); font-weight:700; text-transform:uppercase;">Sua KEY</div>
+        <div id="keyDisplay" class="key-value">ZUIL-XXXX-XXXX-XXXX-XXXX</div>
+        <button id="btnCopy" class="btn btn-secondary" type="button">COPIAR KEY</button>
+        <div class="timer-row">
+          <span>Expira em: <strong id="expiresAt">—</strong></span>
+          <span id="countdown" class="timer-value">24:00:00</span>
+        </div>
+      </div>
+    </section>
+
+    <footer class="footer">
+      <p>© 2026 ZUIL MODS • <a href="/admin.html">Painel Admin</a></p>
+    </footer>
+  </main>
+  <script src="/script.js"></script>
+</body>
+</html>
